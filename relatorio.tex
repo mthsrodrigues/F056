@@ -1,0 +1,373 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\AtBeginDocument{\renewcommand{\figurename}{Figura}\renewcommand{\tablename}{Tabela}}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../figuras/}}
+
+\title{Lista de Exercícios: Simulação de Detectores com Geant4\\
+\large F056 -- Métodos Computacionais em Física de Altas Energias}
+\author{Matheus Rodrigues Santos -- RA 213327}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent Todas as simulações usam o exemplo \texttt{basic/B4/B4a} do Geant4 11.5.0, com a lista de
+física \texttt{FTFP\_BERT} (a padrão do exemplo) e sementes fixas. Instruções para compilar e
+reproduzir estão no \texttt{README.md}.
+
+%======================================================================
+\section{Exercício 1: o exemplo B4a}
+
+\subsection*{(a) Descrição do detector}
+
+O B4a simula um \textbf{calorímetro de amostragem} (\emph{sampling calorimeter}): camadas de um
+material denso e passivo (o \emph{absorvedor}), onde o chuveiro se desenvolve e a maior parte da
+energia é depositada, alternadas com camadas de um meio \emph{ativo} (o \emph{gap}), onde uma
+fração da energia é medida. No exemplo, a energia depositada em cada um dos dois volumes é somada
+evento a evento.
+
+\begin{itemize}
+  \item \textbf{Absorvedor:} chumbo (\texttt{G4\_Pb}, $\rho = 11{,}35$~g/cm$^3$), 10~mm por camada.
+        Função: provocar o chuveiro (curto comprimento de radiação, $X_0 = 5{,}61$~mm).
+  \item \textbf{Meio ativo (gap):} argônio líquido (\texttt{liquidArgon}, $Z=18$, $A=39{,}95$~g/mol,
+        $\rho = 1{,}390$~g/cm$^3$), 5~mm por camada. Função: amostrar a energia do chuveiro (num
+        detector real, por ionização coletada em eletrodos).
+  \item \textbf{Geometria:} 10 camadas idênticas de $10 + 5 = 15$~mm; seção transversal de
+        $10 \times 10$~cm$^2$; comprimento total de 150~mm. O calorímetro fica dentro de um
+        ``mundo'' de $12 \times 12 \times 18$~cm$^3$ preenchido com vácuo (\texttt{Galactic}). O
+        feixe parte da borda do mundo, em $(0, 0, -9~\text{cm})$, ao longo de $+z$.
+  \item Em comprimentos característicos: $10 \times (10/5{,}61 + 5/140{,}6) = 18{,}2\,X_0$ e
+        $10 \times (10/182{,}5 + 5/860{,}8) = 0{,}61\,\lambda_I$.
+\end{itemize}
+
+\noindent \textbf{Onde está no código:} \texttt{src/DetectorConstruction.cc}. Os materiais ficam em
+\texttt{DefineMaterials()} (Pb do banco NIST, argônio líquido e vácuo definidos à mão). As
+dimensões (\texttt{nofLayers = 10}, \texttt{absoThickness = 10.*mm}, \texttt{gapThickness = 5.*mm},
+\texttt{calorSizeXY = 10.*cm}) e os volumes (\texttt{World}, \texttt{Calorimeter},
+\texttt{Layer} replicado 10 vezes com \texttt{G4PVReplica}, e \texttt{Abso} e \texttt{Gap} dentro de
+cada camada) ficam em \texttt{DefineVolumes()}. A posição do feixe está em
+\texttt{src/PrimaryGeneratorAction.cc}, e a soma das energias em \texttt{src/SteppingAction.cc} e
+\texttt{src/EventAction.cc}. O \texttt{README.md} do exemplo B4 resume a geometria. Os valores de
+$X_0$ e $\lambda_I$ acima foram impressos pelo próprio Geant4 (acrescentei essa impressão em
+\texttt{DefineVolumes()}).
+
+\subsection*{(b) Feixes de 10 GeV no calorímetro de chumbo}
+
+A Figura~\ref{fig:pb} mostra um evento de cada partícula (vermelho: carga negativa; azul: positiva;
+verde: neutras). A Tabela~\ref{tab:ex1} traz a energia depositada nesses eventos, impressa pelo
+próprio B4a.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{ex1_eletron_Pb.png}\caption{elétron}\end{subfigure}
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{ex1_proton_Pb.png}\caption{próton}\end{subfigure}
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{ex1_alfa_Pb.png}\caption{alfa}\end{subfigure}
+\caption{Um evento de cada partícula (10~GeV de energia cinética), absorvedor de chumbo.}
+\label{fig:pb}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Energia depositada nos eventos das Figuras~\ref{fig:pb} e \ref{fig:agua}.}
+\label{tab:ex1}
+\begin{tabular}{llrrr}
+\toprule
+absorvedor & partícula & $E_\text{abs}$ & $E_\text{gap}$ & $E_\text{tot}$ \\
+\midrule
+chumbo & elétron & 8{,}94 GeV & 479 MeV & 9{,}42 GeV \\
+chumbo & próton  & 129 MeV & 8{,}7 MeV & 138 MeV \\
+chumbo & alfa    & 492 MeV & 36{,}6 MeV & 529 MeV \\
+\midrule
+água   & elétron & 36{,}0 MeV & 20{,}0 MeV & 56{,}0 MeV \\
+água   & próton  & 24{,}3 MeV & 14{,}0 MeV & 38{,}3 MeV \\
+água   & alfa    & 75{,}1 MeV & 39{,}3 MeV & 114{,}4 MeV \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Elétron.} O elétron inicia um \textbf{chuveiro eletromagnético} já nas primeiras camadas:
+bremsstrahlung e produção de pares se alternam e multiplicam o número de partículas até a energia
+cair abaixo da energia crítica. A figura mostra centenas de fótons (verde) e elétrons/pósitrons de
+baixa energia (vermelho/azul), com o núcleo do chuveiro estreito ao longo de $z$ e um halo de fótons
+de baixa energia. O chuveiro fica quase todo dentro do calorímetro: 9{,}42~GeV dos 10~GeV.
+
+\paragraph{Próton.} O próton é uma partícula hadrônica. Neste evento, ele atravessou o calorímetro
+sem interação nuclear, depositando energia só por ionização, como uma partícula de ionização mínima
+(MIP): $10~\text{cm} \times 12{,}7~\text{MeV/cm} + 5~\text{cm} \times 2{,}1~\text{MeV/cm}
+\approx 138$~MeV, exatamente o valor obtido. Quase não há secundárias, só alguns elétrons $\delta$
+e fótons. Sua chance de interação nuclear é dada por $\lambda_I$, e não por $X_0$. Com
+$0{,}61\,\lambda_I$, a probabilidade de interagir é só $1 - e^{-0{,}61} \approx 46\%$. Quando
+interage, forma-se um \textbf{chuveiro hadrônico} (píons, nêutrons, prótons, fragmentos nucleares e
+a componente eletromagnética de $\pi^0 \to \gamma\gamma$), mais largo e irregular que o
+eletromagnético. Ele não ficaria contido, porque precisaria de vários $\lambda_I$.
+
+\paragraph{Alfa.} A partícula alfa (10~GeV de energia cinética total, 2{,}5~GeV por núcleon) tem
+carga $2e$ e perde por ionização cerca de $z^2 = 4$ vezes mais que o próton: depositou 529~MeV
+$\approx 4 \times 138$~MeV. O rastro é reto, com mais elétrons $\delta$ e fótons que o do próton.
+Como o próton, ela pode sofrer interações nucleares (com seção de choque maior), fragmentando o
+núcleo e iniciando cascatas hadrônicas.
+
+\paragraph{Comparação.} O elétron deposita quase toda a energia num chuveiro compacto e rico em
+secundárias. O próton e o alfa, neste evento, só ionizam e deixam no calorímetro 1{,}4\% e 5\% da
+energia: o calorímetro tem $18\,X_0$ mas apenas $0{,}6\,\lambda_I$.
+
+\subsection*{(c) Absorvedor de água}
+
+Troquei o absorvedor por \texttt{G4\_WATER}. No código, o material passou a ser lido da variável de
+ambiente \texttt{B4\_ABSORBER}, com padrão \texttt{G4\_Pb}; a alteração está documentada no
+\texttt{README.md}.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{ex1_eletron_agua.png}\caption{elétron}\end{subfigure}
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{ex1_proton_agua.png}\caption{próton}\end{subfigure}
+\begin{subfigure}{0.49\textwidth}\includegraphics[width=\linewidth]{ex1_alfa_agua.png}\caption{alfa}\end{subfigure}
+\caption{Absorvedor de água: as três partículas atravessam o calorímetro praticamente sem chuveiro.}
+\label{fig:agua}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Comprimentos característicos (valores do Geant4) e espessura do calorímetro.}
+\label{tab:x0}
+\begin{tabular}{lrrrr}
+\toprule
+material & $X_0$ (mm) & $\lambda_I$ (mm) & calorímetro em $X_0$ & calorímetro em $\lambda_I$ \\
+\midrule
+chumbo & 5{,}61 & 182{,}5 & & \\
+água & 360{,}8 & 753{,}7 & & \\
+argônio líquido & 140{,}6 & 860{,}8 & & \\
+\midrule
+Pb + LAr (10 camadas) & & & 18{,}2 & 0{,}61 \\
+água + LAr (10 camadas) & & & 0{,}63 & 0{,}19 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent O desenvolvimento dos chuveiros é controlado pela espessura do material medida em $X_0$
+(chuveiros EM) e em $\lambda_I$ (chuveiros hadrônicos), e não em milímetros. O $X_0 \propto
+A/(Z^2 \rho)$ da água é 64 vezes maior que o do chumbo, por causa do $Z$ baixo (efetivamente
+$\approx 7{,}4$ contra 82) e da densidade 11 vezes menor. Já $\lambda_I \propto A^{1/3}/\rho$ é
+apenas 4 vezes maior. Com isso:
+
+\begin{itemize}
+\item \textbf{Elétron:} o calorímetro inteiro tem apenas $0{,}63\,X_0$, e o argônio, com $X_0$
+      menor que o da água, contribui mais da metade disso. O elétron quase não irradia antes de
+      sair: a figura mostra uma trajetória quase reta com poucos fótons de bremsstrahlung. A
+      energia depositada cai de 9{,}4~GeV para 56~MeV, essencialmente perda por ionização. O
+      chuveiro precisaria de $t_\text{max} \approx 4{,}3\,X_0 \approx 1{,}6$~m de água só para
+      chegar ao máximo.
+\item \textbf{Próton:} atravessa como MIP, depositando 38~MeV
+      ($\approx 10~\text{cm} \times 2~\text{MeV/cm} + 5~\text{cm} \times 2{,}1~\text{MeV/cm}$
+      mais alguns elétrons $\delta$). Com $0{,}19\,\lambda_I$, a chance de interação nuclear cai
+      para $\approx 17\%$.
+\item \textbf{Alfa:} também só ioniza, depositando 114~MeV, cerca de $z^2 = 4$ vezes o valor do
+      próton.
+\end{itemize}
+
+\noindent Em resumo, no chumbo $X_0 \ll$ espessura $< \lambda_I$: o calorímetro é bom para
+elétrons e fótons e ``fino'' para hádrons. Na água, a espessura é menor que $X_0$ e muito menor que
+$\lambda_I$, e o detector é transparente para as três partículas. A razão $\lambda_I / X_0$ (33
+para o Pb, 2 para a água) também explica por que, num material de $Z$ alto, chuveiros EM são muito
+mais curtos que chuveiros hadrônicos.
+
+%======================================================================
+\section{Exercício 2: perfil longitudinal do chuveiro eletromagnético}
+
+\paragraph{Passo 0.} Acrescentei ao B4a uma segunda ntuple, \texttt{CaloHits} (id~1), gravada em CSV
+com um registro por passo com deposição de energia no absorvedor ou no gap. As colunas são
+\texttt{Edep\_MeV}, \texttt{Layer}, \texttt{x}, \texttt{y}, \texttt{z} (as do código-base),
+\texttt{EventID} e \texttt{Volume} (0 para absorvedor, 1 para gap). A camada vem de
+\texttt{GetReplicaNumber(1)} e vai de \textbf{0 a 9} (conferido nos arquivos). Em modo multithread,
+cada thread grava \texttt{calo\_output\_nt\_CaloHits\_t$N$.csv}. Arquivos modificados:
+\texttt{RunAction.cc} (criação da ntuple, saída CSV), \texttt{SteppingAction.cc} (preenchimento) e
+\texttt{EventAction.cc} (o índice da ntuple original passou a ser explícito).
+
+\subsection*{(a) Execução}
+
+Simulei 1000 elétrons de 10~GeV (\texttt{macros/perfil\_1000e.mac}, 2 threads), gerando
+$2{,}47 \times 10^7$ registros. O código-base foi transformado no programa
+\texttt{analise\_perfil.py}, que recebe pela linha de comando (\texttt{argparse}) o padrão dos
+arquivos de entrada (\texttt{-i}), o prefixo de saída (\texttt{-o}), o material, a energia e o
+número de eventos. A Figura~\ref{fig:base}(a) mostra o resultado do código-base.
+
+\subsection*{(b) Análise crítica do código-base}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{perfil_Pb_codigo_base_vs_corrigido.png}
+\caption{(a) Perfil do código-base: média da energia \emph{por registro} em cada camada. (b) Perfil
+corrigido: energia total por camada em cada evento, média sobre 1000 eventos. As barras finas são o
+erro da média, e as faixas largas, o desvio padrão entre eventos.}
+\label{fig:base}
+\end{figure}
+
+\noindent O código-base calcula \texttt{groupby('Layer').mean()}, ou seja, a \textbf{média da energia
+por passo}. Essa grandeza não mede o perfil do chuveiro:
+\begin{itemize}
+\item a energia depositada numa camada é (número de passos) $\times$ (energia média por passo).
+      O que muda ao longo do chuveiro é o \emph{número de partículas}, portanto o número de
+      registros, que vai de $4 \times 10^5$ na camada 0 a $4{,}8 \times 10^6$ na camada 3. A
+      energia média por passo quase não muda: 0{,}34--0{,}41~MeV;
+\item a energia por passo depende de detalhes da simulação que não têm relação com o chuveiro:
+      limites de passo, cortes de produção, passagem de fronteiras e o fato de o absorvedor e o
+      gap serem misturados no mesmo grupo;
+\item camadas sem depósito num evento não entram na média, e não há como separar eventos
+      (flutuação evento a evento).
+\end{itemize}
+O resultado é um ``perfil'' quase plano (variação de 20\%), com máximo na camada 1 e
+\emph{subindo} na última camada. O perfil verdadeiro varia por um fator 12 e tem máximo na
+camada 3. A correção (Fig.~\ref{fig:base}b) usa a coluna \texttt{EventID}: (1) soma
+\texttt{Edep\_MeV} por (evento, camada), preenchendo com zero as camadas sem depósito; (2) calcula
+a média e o desvio padrão dessas somas entre os $N = 1000$ eventos. O erro da média é
+$\sigma/\sqrt{N}$.
+
+\begin{table}[H]
+\centering
+\caption{Energia por camada por evento (MeV), absorvedor de Pb.}
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+camada & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+\midrule
+média & 157 & 797 & 1578 & 1877 & 1679 & 1287 & 884 & 566 & 347 & 201 \\
+desvio padrão & 78 & 314 & 431 & 334 & 247 & 260 & 242 & 206 & 160 & 106 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{(c) Conversão para unidades de $X_0$}
+
+O código-base usa \texttt{Layer * 10 / 5.6}, ou seja, 10~mm por camada e o $X_0$ do chumbo. Mas
+uma camada tem \textbf{15~mm} (10~mm de Pb + 5~mm de LAr). Além disso, a fórmula usa o
+\emph{início} da camada, e não o centro. A conversão só não fica muito errada porque o argônio
+contribui pouco em $X_0$.
+
+Num calorímetro de amostragem, o chuveiro atravessa materiais diferentes, e a grandeza relevante é
+a espessura total em $X_0$. Para uma camada com espessuras $d_i$,
+\begin{equation}
+\Delta t = \sum_i \frac{d_i}{X_{0,i}} = \frac{10}{5{,}6125} + \frac{5}{140{,}64} = 1{,}7817 + 0{,}0356
+= 1{,}817\,X_0,
+\qquad
+X_0^\text{eff} = \frac{\sum_i d_i}{\Delta t} = \frac{15~\text{mm}}{1{,}817} = 8{,}25~\text{mm}.
+\end{equation}
+Isso equivale a $1/X_0^\text{eff} = \sum_i f_i/X_{0,i}$, com $f_i$ a fração de espessura de cada
+material (ou, em g/cm$^2$, fração em massa). É a definição usual de comprimento de radiação de uma
+mistura: o meio estratificado se comporta, em média, como um material homogêneo com $X_0^\text{eff}$
+(desde que as camadas sejam finas comparadas a $X_0^\text{eff}$; aqui cada camada tem $1{,}8\,X_0$,
+então a amostragem é bem grossa).
+
+A conversão proposta é $t_i = (i + 1/2)\,\Delta t$, com $\Delta t = 1{,}817\,X_0$ e o perfil
+$dE/dt = \langle E_i \rangle / \Delta t$. O passo do código-base ($10/5{,}6 = 1{,}786$) está 1{,}7\%
+abaixo do correto, e a falta do meio passo desloca o perfil em $\approx 0{,}9\,X_0$. Para o
+absorvedor de água, o erro é muito maior (item f). O calorímetro inteiro tem $18{,}17\,X_0$.
+
+\subsection*{(d) Ajuste}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{perfil_Pb.png}
+\caption{Perfil longitudinal em unidades de $X_0^\text{eff}$ (pontos no centro de cada camada; a
+barra horizontal é a largura da camada) e ajuste da Eq.~(2).}
+\label{fig:perfil}
+\end{figure}
+
+\noindent Ajustei a Eq.~(2) aos 10 pontos com \texttt{scipy.optimize.curve\_fit}, usando os erros
+da média como incertezas e com $E_0$, $a$ e $b$ livres:
+\[
+E_0 = 9832 \pm 26~\text{MeV}, \quad a = 3{,}650 \pm 0{,}014, \quad b = 0{,}4371 \pm 0{,}0020,
+\quad \chi^2/\text{ndof} = 733/7,
+\]
+\[
+t_\text{max} = \frac{a-1}{b} = \mathbf{6{,}06 \pm 0{,}01\,X_0}.
+\]
+A estimativa da Eq.~(1) é $t_\text{max} = \ln(10\,000/7{,}4) - 0{,}5 = 6{,}71\,X_0$. O valor
+ajustado é $0{,}65\,X_0$ (10\%) menor, uma concordância razoável para uma estimativa simples.
+Algumas razões para a diferença:
+(i) a Eq.~(1) vale para um meio homogêneo. No meio misto, a energia crítica efetiva é um pouco
+maior que a do Pb, porque o LAr tem $Z$ menor; estimando
+$E_c^\text{eff} \approx X_0^\text{eff} \langle dE/dx \rangle \approx 7{,}9$~MeV, obtém-se
+$t_\text{max} \approx 6{,}6$;
+(ii) a amostragem é grossa: são só 10 pontos de $1{,}8\,X_0$, e a Eq.~(2) avaliada no centro de
+uma camada tão larga não representa bem a energia média da camada;
+(iii) a parametrização gama é uma descrição média e aproximada. O $\chi^2$ alto mostra que, com a
+precisão estatística de 1000 eventos (erros de 0{,}3--0{,}6\%), as diferenças de forma ficam
+visíveis. O erro estatístico de $t_\text{max}$ ($\pm 0{,}01$) é muito menor que essas incertezas
+de modelagem.
+
+\subsection*{(e) Contenção}
+
+Para os 1000 elétrons de 10~GeV no calorímetro de chumbo:
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+& energia média (MeV) & fração de 10 GeV \\
+\midrule
+total (absorvedor + gap) & $9372 \pm 6$ ($\sigma = 202$) & $93{,}7\%$ \\
+absorvedor (Pb) & 8885 & $88{,}9\%$ \\
+meio ativo (LAr) & 487 & $4{,}9\%$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Ou seja, só 5{,}2\% da energia depositada fica no meio ativo, que é o que seria medido.
+
+\textbf{O chuveiro está quase contido longitudinalmente, mas não completamente.} O calorímetro tem
+$18{,}2\,X_0$, cerca de $3\,t_\text{max}$, e a última camada ainda recebe 2{,}1\% da energia
+(201~MeV). Pelo ajuste, a fração do perfil além de $t = 18{,}17\,X_0$ é $1 - P(a, b\,t_\text{fim}) =
+3{,}1\%$: esse é o vazamento longitudinal pelo fundo. O restante que falta para 10~GeV sai
+principalmente pelas laterais: a seção de $10 \times 10$~cm$^2$ dá $\pm 5$~cm em torno do eixo,
+e fótons de baixa energia escapam lateralmente, como se vê no halo da Fig.~\ref{fig:pb}a.
+
+\textbf{Com mais camadas:} o vazamento longitudinal diminuiria rapidamente, porque o perfil decai
+exponencialmente com comprimento $1/b \approx 2{,}3\,X_0$. Com 15 camadas ($27\,X_0$), o vazamento
+pelo ajuste cai para $\approx 0{,}15\%$. Isso aumenta a energia medida e reduz as flutuações
+causadas pelo vazamento, melhorando a resolução. Os ganhos diminuem a partir de $\sim 25\,X_0$,
+enquanto custo, peso e espaço crescem linearmente.
+
+\subsection*{(f) Comparação com o absorvedor de água}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{comparacao_Pb_agua.png}
+\caption{Perfis longitudinais para Pb e água: em milímetros (esquerda, escala log) e em unidades do
+$X_0^\text{eff}$ de cada calorímetro (direita, escala log-log).}
+\label{fig:comp}
+\end{figure}
+
+\noindent Com água, uma camada tem $\Delta t = 10/360{,}8 + 5/140{,}6 = 0{,}0277 + 0{,}0356 =
+0{,}0633\,X_0$ ($X_0^\text{eff} = 237$~mm), e o calorímetro inteiro tem $0{,}63\,X_0$. Usar apenas
+o $X_0$ da água ($\approx 361$~mm), como sugere o enunciado, daria $0{,}028\,X_0$ por camada (ou
+$0{,}042$ incluindo os 15~mm), subestimando a profundidade por um fator 1{,}5 a 2. Neste
+calorímetro, o argônio domina o $X_0$, o que reforça a importância do $X_0$ efetivo do item~(c).
+
+\begin{itemize}
+\item A energia total depositada é $52{,}6 \pm 0{,}9$~MeV por evento (0{,}53\% do feixe; 33~MeV no
+      absorvedor e 20~MeV no LAr), contra 9{,}37~GeV no Pb.
+\item O perfil \textbf{cresce monotonicamente} de 3{,}1 para 8{,}3~MeV por camada: é o início do
+      chuveiro, com os primeiros fótons de bremsstrahlung convertendo e mais partículas carregadas
+      atravessando as camadas finais. Em unidades de $X_0$ (Fig.~\ref{fig:comp}, direita), o perfil
+      da água ocupa apenas $t < 0{,}63$ e se conecta de forma coerente ao início do perfil do Pb.
+      Expressos em $X_0$, os dois chuveiros seguem aproximadamente a mesma curva universal.
+\item Não há máximo dentro do calorímetro, então o ajuste da Eq.~(2) não é possível: $a$, $b$ e
+      $t_\text{max}$ não ficam determinados. A Eq.~(1), com $E_c(\text{água}) = 78$~MeV, prevê
+      $t_\text{max} = 4{,}3\,X_0 \approx 1{,}6$~m de água. Conter 95\% do chuveiro exigiria
+      $\sim 20\,X_0 \approx 7$~m.
+\item A fração de amostragem sobe para 37\%, porque o meio ativo tem um poder de freamento
+      comparável ao da água. Mas isso não ajuda: quase toda a energia escapa do detector.
+\end{itemize}
+
+\noindent \textbf{Conclusão:} em milímetros, os dois detectores são idênticos; em $X_0$, um tem 18
+e o outro 0{,}6. Para um calorímetro eletromagnético compacto, o absorvedor precisa ter $X_0$
+pequeno, isto é, $Z$ alto e alta densidade, como chumbo, tungstênio ou urânio.
+
+\end{document}
