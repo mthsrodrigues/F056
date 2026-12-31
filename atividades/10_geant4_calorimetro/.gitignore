@@ -1,0 +1,16 @@
+# diretorios de build e executaveis
+B4a-build/
+*-build/
+exampleB4a
+# saidas grandes da simulacao (geradas por ./rodar_tudo.sh)
+resultados/
+*.root
+*.csv
+# LaTeX auxiliares
+relatorio/*.aux
+relatorio/*.log
+relatorio/*.out
+relatorio/*.toc
+__pycache__/
+# intermediarios da analise
+figuras/*.json

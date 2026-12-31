@@ -1,0 +1,18 @@
+# Exercicio 1(b)/(c): um evento de e- de 10 GeV com visualizacao das trajetorias.
+# Material do absorvedor: variavel de ambiente B4_ABSORBER (padrao G4_Pb).
+# Uso: ./exampleB4a -m eletron_10GeV.mac -t 1
+/control/getEnv B4_ABSORBER
+/control/alias figura eletron_10GeV_{B4_ABSORBER}.png
+/random/setSeeds 12345 67890
+/run/initialize
+/control/verbose 2
+/run/verbose 1
+
+# Particula e energia do feixe
+/gun/particle e-
+/gun/energy 10 GeV
+
+/control/execute vis_offscreen.mac
+
+/run/beamOn 1
+/vis/viewer/rebuild

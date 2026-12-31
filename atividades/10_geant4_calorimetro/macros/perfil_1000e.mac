@@ -1,0 +1,11 @@
+# Exercicio 2(a): 1000 eletrons de 10 GeV, gravando a ntuple CaloHits (um registro por passo).
+# Uso: ./exampleB4a -m perfil_1000e.mac -t 2
+/random/setSeeds 31415 92653
+/run/initialize
+/run/printProgress 100
+/control/verbose 0
+/run/verbose 0
+/tracking/verbose 0
+/gun/particle e-
+/gun/energy 10 GeV
+/run/beamOn 1000
