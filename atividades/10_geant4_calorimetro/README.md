@@ -9,7 +9,7 @@ O **relatório**, com as respostas, figuras e discussão, está em
 ## Conteúdo
 
 ```
-lista_geant4/
+10_geant4_calorimetro/
 |-- README.md
 |-- .gitignore
 |-- relatorio/            # relatório (relatorio.pdf e relatorio.tex)

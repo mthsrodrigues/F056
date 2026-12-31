@@ -6,7 +6,7 @@ Matheus Rodrigues Santos (RA 213327)
 ## Conteúdo
 
 ```
-lista_montecarlo_ajuste/
+09_montecarlo_minuit/
 |-- README.md
 |-- problema1_2_aceita_rejeita.py   # Problemas 1 e 2
 |-- ajuste_higgs_melhorado.py       # Problema 3 (versão modificada de ajuste_higgs_v2.py)
